@@ -21,16 +21,10 @@ def save_pkl(filepath, data):
         pickle.dump(data, f)
 
 def load_samples(filedir):
-    normal_samples = load_pkl(os.path.join(filedir, 'normal_samples.pkl'))
-    abnormal_samples = load_pkl(os.path.join(filedir, 'abnormal_samples.pkl'))
+    train_samples = load_pkl(os.path.join(filedir, 'train_samples.pkl'))
+    test_samples = load_pkl(os.path.join(filedir, 'test_samples.pkl'))
     # indices = np.random.choice(len(normal_samples), size=int(len(abnormal_samples)*0.9), replace=False)
     # normal_samples = [normal_samples[i] for i in indices]
-
-
-    train_samples = normal_samples
-    test_samples = abnormal_samples
-
-
     return train_samples, test_samples
 
 def hash_init(filedir):

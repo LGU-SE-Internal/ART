@@ -2,7 +2,7 @@
 anomaly detection
 '''
 import numpy as np
-from utils.spot import SPOT
+from src.utils.spot import SPOT
 from ..unified_representation.representation import SLD
 from .evaluation import eval_AD
 

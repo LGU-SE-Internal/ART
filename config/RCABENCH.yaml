@@ -5,6 +5,7 @@ path:
     hash_dir: data/RCABENCH/hash_info/
     sample_dir: data/RCABENCH/samples/
     node_dict: data/RCABENCH/node_dict.pkl
+    metric_dict: data/RCABENCH/metric_dict.pkl
 
 feat_dim:
     metric: 48
@@ -22,12 +23,12 @@ model_param:
     gnn_hidden_dim: 54
     gnn_out_dim: 32
     noise_rate: 0.3
-    gnn_layers: 2 # The number of layers of the encoder/decoder.
+    gnn_layers: 1 # The number of layers of the encoder/decoder.
 
     gru_hidden_dim: 32
     gru_layers: 1
 
-    epochs: 20
+    epochs: 10
     batch_size: 4
     learning_rate: 0.001
 
@@ -50,7 +51,7 @@ downstream_param:
         max_clusters: 25
         verbose: False
     RCL:
-        split_ratio: 0.3
+        split_ratio: 0.6
         method: 'num'
         t_value: 3
         before: 10

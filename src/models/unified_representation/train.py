@@ -4,7 +4,7 @@ import numpy as np
 from tqdm import tqdm
 from .layers import AutoRegressor, create_dataloader_AR
 
-def train(samples, config):
+def train_model(samples, config):
     # hyperparameters
     batch_size = config['batch_size']
     epochs = config['epochs']

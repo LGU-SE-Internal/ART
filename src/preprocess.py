@@ -22,7 +22,8 @@ class Dataset(Enum):  # 定义名为Dataset的枚举类，继承自Enum
 
 # 1. 修改窗口大小为10秒
 SAMPLING_SIZE = 10 #处理数据平滑时用samling_size
-WINDOW_SIZE = 6  # 滑动窗口大小为6个采样点，即60秒
+WINDOW_SIZE = 10  # 滑动窗口大小为6个采样点，即60秒
+SLIDING_STEP = 5  # Sliding step size
 
 def create_dataset(
     data_root: str,
@@ -220,9 +221,9 @@ class DatasetPack:
     def __init__(self, samples: List[Any]):
         self.samples = samples  # [(timestamp, graph, feature_tensor), ...]
 
-    def create_sliding_windows(self, window_size: int = 6, max_gap: int = 10) -> List[Any]:
-        # 滑动窗口提取，max_gap为10s，window_size为滑窗长度
-        series_samples = [self.samples[i:i+window_size] for i in range(len(self.samples) - window_size + 1)]
+    def create_sliding_windows(self, window_size: int = 10, max_gap: int = 12) -> List[Any]:
+        # 滑动窗口提取，max_gap为12s，window_size为滑窗长度
+        series_samples = [self.samples[i:i+window_size] for i in range(0, len(self.samples) - window_size + 1, SLIDING_STEP)]
         series_samples = [
             series_sample for series_sample in series_samples
             if all(abs(int((series_sample[i][0] - series_sample[i+1][0]).total_seconds())) <= max_gap for i in range(len(series_sample) - 1))
@@ -283,7 +284,7 @@ def process_case(case_dir: Path, metric_file: str, trace_file: str, log_file: st
     return processor.samples if processor.samples is not None else []
 
 
-def build_groundtruth(case_dirs: List[Path], output_csv: str):
+def build_groundtruth(case_dirs: List[Path]):
     records = []
     for case_dir in case_dirs:
         env_path = case_dir / 'env.json'
@@ -309,10 +310,10 @@ def build_groundtruth(case_dirs: List[Path], output_csv: str):
                 'injection_name': inj_name,
                 'failure_type': failure_type
             })
-    pd.DataFrame(records).to_csv(output_csv, index=False)
-    return records
+    
+    return pd.DataFrame(records)
 
-def create_dataset_for_training(case_samples_list: List[List[Any]], window_size: int = 6, max_gap: int = 10) -> List[Any]:
+def create_dataset_for_training(case_samples_list: List[List[Any]], window_size: int = 10, max_gap: int = 10) -> List[Any]:
     """对所有case的样本做滑动窗口，合并为训练集"""
     all_dataset = []
     for samples in case_samples_list:
@@ -349,9 +350,13 @@ def run_preprocess(
     with open(os.path.join(output_dir, 'node_dict.pkl'), 'wb') as f:
         pickle.dump(service_to_idx, f)
 
+    metric_to_idx = {metric: i for i, metric in enumerate(all_metrics)}
+    with open(os.path.join(output_dir, 'metric_dict.pkl'), 'wb') as f:
+        pickle.dump(metric_to_idx, f)
+
     ## 构建groundtruth
-    gt= build_groundtruth(test_data_packs, os.path.join(os.path.join(output_dir,'cases.csv')))
-    gt_timestamp = [gt[i]["timestamp"] for i in range(len(gt))]
+    gt= build_groundtruth(test_data_packs)
+    
 
     test_case_samples = []
     for case_dir in tqdm(test_data_packs, desc='Processing abnormal cases'):
@@ -376,13 +381,23 @@ def run_preprocess(
             idx += 1
 
     # 滑动窗口提取
-    test_samples = create_dataset_for_training(test_case_samples, window_size=WINDOW_SIZE, max_gap=10)
-    train_samples = create_dataset_for_training(train_case_samples, window_size=WINDOW_SIZE, max_gap=10)
+    test_samples = create_dataset_for_training(test_case_samples, window_size=WINDOW_SIZE, max_gap=12)
+    train_samples = create_dataset_for_training(train_case_samples, window_size=WINDOW_SIZE, max_gap=12)
     # 保存
     with open(os.path.join(output_dir,r'samples/test_samples.pkl'), 'wb') as f:
         pickle.dump(test_samples, f)
     with open(os.path.join(output_dir,r'samples/train_samples.pkl'), 'wb') as f:
         pickle.dump(train_samples, f)
+
+    # 提取df中的所有时间索引（从列表中取第一个元素）
+    df_time_set = {item[0].item() for item in test_samples}  # 使用集合提高查找效率
+    filtered_gt = gt[gt.iloc[:, 0].isin(df_time_set)]
+    gt_timestamp = [filtered_gt[i]["timestamp"] for i in range(len(filtered_gt))]
+
+    # 重新保存筛选后的结果
+    filtered_gt.to_csv(os.path.join(output_dir,'cases.csv'), index=False)
+
+    
     time_abnormal = [s[0] for s in test_samples]
     for i in range(len(time_abnormal)):
         time=time_abnormal[i]

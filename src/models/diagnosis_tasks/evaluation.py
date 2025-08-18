@@ -54,7 +54,6 @@ def eval_RCL(rank_df, k=5, verbose=False):
     topks = np.zeros(k)
     for _, case in rank_df.iterrows():
         for i in range(k):
-            print(case['injection_name'], case[f'Top{i+1}'])
             if '-'.join(case['injection_name'].split('-')[1:4]) in case[f'Top{i+1}']:
                 topks[i: ] += 1
                 break

@@ -47,7 +47,7 @@ def diag_workflow(config, model, train_samples, test_samples,
         print('FT done. |', eval_res['FT'])
     # root cause localization
     if 'RCL' in workflow:
-        print('RCL start. |', '*' *100)
+        # print('RCL start. |', '*' *100)
         tmp_param = config['RCL']
         split_ratio = tmp_param['split_ratio']
         method = tmp_param['method']
@@ -60,5 +60,5 @@ def diag_workflow(config, model, train_samples, test_samples,
                                 split_ratio, method, t_value, before, after, verbose)
         tmp_res['RCL'] = {'rank_df': rank_df}
         eval_res['RCL'] = {'topK': topK, 'avgK': avgK}
-        print('RCL done. |', eval_res['RCL'])
+        # print('RCL done')
     return tmp_res, eval_res
