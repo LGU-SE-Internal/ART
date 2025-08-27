@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: 调试inference-single命令",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "client.py",  // 你的程序入口文件
+            "args": [
+                "inference-single",  // Typer命令名称
+                "/mnt/jfs/rcabench_dataset/ts3-ts-travel-plan-service-response-replace-code-ttzf4x/converted"  // 传递的参数
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}

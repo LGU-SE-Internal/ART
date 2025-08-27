@@ -13,7 +13,7 @@ class ART(Algorithm):
         return 4
 
     def __call__(self, args: AlgorithmArgs) -> list[AlgorithmAnswer]:
-        model_path = os.environ["MODEL_PATH"]
+        model_path = "model.pkl"
         results = inference_single(
             datapack_path=args.input_folder,
             model_path=model_path,
@@ -28,5 +28,5 @@ class ART(Algorithm):
 
 if __name__ == "__main__":
     registry = global_algorithm_registry()
-    registry["ART"] = ART
+    registry["art"] = ART
     main(enable_builtin_algorithms=False)

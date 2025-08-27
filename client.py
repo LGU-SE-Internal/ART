@@ -217,7 +217,8 @@ def preprocess_single(
             raise FileNotFoundError(f"Datapack 路径不存在: {datapack_path}")
         
         # 加载配置获取全局 services 和 metrics
-        config = load_config(dataset, "config")
+        config_name=dataset+"_online"
+        config = load_config(config_name, "config")
         
         # 加载全局 services 和 metrics（从训练时保存的文件）
         all_services = load_pkl(config['path']['node_dict'])
@@ -248,7 +249,7 @@ def preprocess_single(
             samples[i] = (s[0], s[1], normed_features[i])
 
         pack = DatasetPack(samples)
-        samples=pack.create_sliding_windows(window_size=10, max_gap=12)
+        samples=pack.create_sliding_windows(window_size=10, max_gap=30)
 
 
         #build case.csv
@@ -256,9 +257,6 @@ def preprocess_single(
         df_time_set = {item[0].item() for item in samples}  # 使用集合提高查找效率
         filtered_gt = gt[gt.iloc[:, 0].isin(df_time_set)]
 
-        # print(len(samples))
-        # print(samples[0][2].shape)
-        # print(len(samples[0]))
 
         return samples, filtered_gt
 
@@ -269,10 +267,7 @@ def preprocess_single(
 
 @app.command() 
 def inference_single(
-    datapack_path: Path = typer.Option(
-        "/mnt/jfs/rcabench-platform-v2/data/__dev__rcabench_test_r1/ts2-mysql-loss-qwhd9z", 
-        help="Single datapack directory path (should contain processed_samples.pkl or specify samples_path)"
-    ),
+    datapack_path: Path,
     model_path: str = typer.Option(
         "model.pkl", help="Model directory, default: res/[dataset]"
     ),
@@ -282,7 +277,7 @@ def inference_single(
 
     dataset="RCABENCH"
     try:
-        
+
         if not datapack_path.exists():
             raise FileNotFoundError(f"Datapack 路径不存在: {datapack_path}")
         
@@ -337,6 +332,8 @@ def inference_single(
         result = result[columns_to_keep]
         result=result.iloc[0,2:].tolist()
         topk_name=[result[i].split(':')[0] for i in range(len(result))]
+
+        topk_name = ["none-service" if topk_name[i]=="" else topk_name[i] for i in range(len(topk_name))]
         
         return topk_name
         
