@@ -313,6 +313,26 @@ def build_groundtruth(case_dirs: List[Path]):
     
     return pd.DataFrame(records)
 
+
+def build_inference_context(case_dir: Path, sample_timestamps: set[int]):
+    """Build inference windows from public timing metadata without fault labels."""
+    env_path = case_dir / 'env.json'
+    if not env_path.exists():
+        return pd.DataFrame(columns=['timestamp', 'injection_name', 'failure_type'])
+
+    with open(env_path) as f:
+        env = json.load(f)
+
+    ab_start = int(pd.to_datetime(int(env['ABNORMAL_START']), unit='s', utc=True).timestamp())
+    ab_end = int(pd.to_datetime(int(env['ABNORMAL_END']), unit='s', utc=True).timestamp())
+    aligned_start = ab_start - (ab_start % SAMPLING_SIZE)
+    records = [
+        {'timestamp': t, 'injection_name': '', 'failure_type': ''}
+        for t in range(aligned_start, ab_end, SAMPLING_SIZE)
+        if t in sample_timestamps
+    ]
+    return pd.DataFrame(records, columns=['timestamp', 'injection_name', 'failure_type'])
+
 def create_dataset_for_training(case_samples_list: List[List[Any]], window_size: int = 10, max_gap: int = 10) -> List[Any]:
     """对所有case的样本做滑动窗口，合并为训练集"""
     all_dataset = []
@@ -441,7 +461,6 @@ if __name__ == '__main__':
     print(data[0][1])  # 打印第一个样本的图
     print(data[0][2].shape)  # 打印第一个样本的特征张量
     print(data[0][3].shape)  # 打印第一个样本的标签张量
-
 
 
 

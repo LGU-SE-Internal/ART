@@ -11,7 +11,14 @@ import pandas as pd
 from src.models.diagnosis_tasks.diag_workflow import diag_workflow
 from src.models.unified_representation.train import train_model
 from src.utils.public_functions import load_samples, hash_init, save_json, save_pkl, load_pkl
-from src.preprocess import run_preprocess, DataPreprocessor, DatasetPack, process_case, minmax_tensor, build_groundtruth
+from src.preprocess import (
+    run_preprocess,
+    DataPreprocessor,
+    DatasetPack,
+    process_case,
+    minmax_tensor,
+    build_inference_context,
+)
 import numpy as np
 
 
@@ -252,10 +259,9 @@ def preprocess_single(
         samples=pack.create_sliding_windows(window_size=10, max_gap=30)
 
 
-        #build case.csv
-        gt = build_groundtruth([datapack_dir])
-        df_time_set = {item[0].item() for item in samples}  # 使用集合提高查找效率
-        filtered_gt = gt[gt.iloc[:, 0].isin(df_time_set)]
+        # RCL needs only timestamps during inference; fault labels are never loaded.
+        df_time_set = {item[0].item() for item in samples}
+        filtered_gt = build_inference_context(datapack_dir, df_time_set)
 
 
         return samples, filtered_gt
